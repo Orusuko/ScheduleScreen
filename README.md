@@ -29,7 +29,7 @@ Abre la dirección que imprime Vite. La lista, la importación, la limpieza y lo
 npm test
 ```
 
-El PDF real está en `fixtures/2026-11-18-session-by-finish-time.pdf`. La prueba exige 31 funciones, la salida de las 0:03 AM el 19/11/2026 y los márgenes de referencia.
+Hay dos PDF reales. `fixtures/2026-11-18-session-by-finish-time.pdf` es el reporte en inglés (v.220911): 31 funciones, la salida de las 0:03 AM el 19/11/2026 y los márgenes de referencia. `fixtures/2026-12-07-session-by-finish-time.pdf` es el reporte traducido (v.260914), con Comienzo Función, Comienzo Película, Pantalla, Función Privada, Asignación de Localidades y Movie Format. También tiene 31 funciones. Un título que baja de línea y deja «Esp» o «Sub» solo sigue leyéndose. `DEFAULT` cuenta como 2D; si Movie Format dice 3D, la función queda en 3D.
 
 ## Instalar en el teléfono, sin computadora
 

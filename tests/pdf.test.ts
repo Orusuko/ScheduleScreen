@@ -5,11 +5,11 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { GlobalWorkerOptions } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import { extractPdfPages } from '../src/services/pdf/extract'
 import { ImportError } from '../src/services/pdf/errors'
-import { reconstruct } from '../src/services/pdf/reconstruct'
+import { reconstruct, type RawPage } from '../src/services/pdf/reconstruct'
 import { splitTitle } from '../src/services/pdf/title'
 import { marginFor } from '../src/services/schedule/margin'
 import { DEFAULT_SETTINGS } from '../src/types'
-import { headers, reportPage, sessionRow } from './support'
+import { headers, item, reportPage, sessionRow } from './support'
 
 beforeAll(() => {
   GlobalWorkerOptions.workerSrc = pathToFileURL(
@@ -209,6 +209,121 @@ describe('PDF real de Vista', () => {
     expect(marginFor(by(3, 'T23:18:00'), report.sessions, settings).minutes).toBeNull()
   })
 })
+
+describe('reporte en español v.260914', () => {
+  it('lee Comienzo Función, Comienzo Película y el formato de la película', () => {
+    const report = reconstruct([spanishPage()])
+    expect(report.reportType).toBe('finish-time')
+    expect(report.operationalDate).toBe('2026-12-07')
+    expect(report.generatedAt).toBe('2026-12-07T09:08:48-06:00')
+    expect(report.sessions).toHaveLength(2)
+    expect(report.sessions[0]).toMatchObject({
+      screen: 3,
+      start: '2026-12-07T12:40:00-06:00',
+      feature: '2026-12-07T13:00:00-06:00',
+      finish: '2026-12-07T14:49:00-06:00',
+      cleanupComplete: '2026-12-07T14:49:00-06:00',
+      title: 'Hechizo: Bienvenidos a Hexe',
+      language: 'Esp',
+      format: '3D',
+      censor: 'A',
+      seatAllocation: 'S?',
+      privateScreening: null,
+    })
+    expect(report.sessions[1]).toMatchObject({
+      screen: 1,
+      title: 'Los Juegos Del Hambre: Amanecer',
+      language: 'Esp',
+      format: '2D',
+      seatAllocation: 'S?',
+      privateScreening: null,
+    })
+  })
+
+  it('obtiene las 31 funciones del 7/12/2026', async () => {
+    const bytes = new Uint8Array(await readFile(path.resolve('fixtures/2026-12-07-session-by-finish-time.pdf')))
+    const expected = JSON.parse(
+      await readFile(path.resolve('fixtures/2026-12-07-session-by-finish-time.expected.json'), 'utf8'),
+    ) as {
+      reportType: string
+      operationalDate: string
+      generatedAt: string
+      rangeStart: string
+      rangeEnd: string
+      sessions: string[][]
+    }
+    const report = reconstruct(await extractPdfPages(bytes))
+    expect(report.reportType).toBe(expected.reportType)
+    expect(report.operationalDate).toBe(expected.operationalDate)
+    expect(report.generatedAt).toBe(expected.generatedAt)
+    expect(report.rangeStart).toBe(expected.rangeStart)
+    expect(report.rangeEnd).toBe(expected.rangeEnd)
+    expect(report.sessions.map(compact)).toEqual(expected.sessions)
+    expect(report.sessions.every((session) => session.cleanupComplete === session.finish)).toBe(true)
+    expect(report.sessions.every((session) => session.seatAllocation === 'S?' && session.privateScreening == null)).toBe(
+      true,
+    )
+
+    const settings = DEFAULT_SETTINGS
+    const by = (screen: number, finish: string) =>
+      report.sessions.find((session) => session.screen === screen && session.finish.includes(finish))!
+    expect(marginFor(by(9, 'T14:52:00'), report.sessions, settings).minutes).toBe(18)
+    expect(marginFor(by(6, 'T23:43:00'), report.sessions, settings).minutes).toBeNull()
+  })
+})
+
+/** Encabezados del reporte traducido: dos «Comienzo» y «Asignación» partida en cuatro renglones. */
+function spanishPage(): RawPage {
+  const y = 500
+  return {
+    items: [
+      item('Session by Finish Time', 333, 560, 150),
+      item('From 07/12/2026 06:00 AM', 36, 530, 114),
+      item('Until 08/12/2026 06:00 AM', 157, 530, 111),
+      item('Finish', 56, y, 26),
+      item('Cleanup', 115, y, 35),
+      item('Complete', 113, y - 12, 40),
+      item('Comienzo', 176, y, 42),
+      item('Función', 180, y - 12, 34),
+      item('Comienzo', 237, y, 42),
+      item('Película', 242, y - 12, 33),
+      item('Pantalla', 310, y, 34),
+      item('Film Title', 418, y, 38),
+      item('Movie', 547, y, 25),
+      item('Format', 544, y - 12, 30),
+      item('Función', 604, y, 34),
+      item('Privada', 605, y - 12, 32),
+      item('Asignació', 669, y, 42),
+      item('n de', 681, y - 12, 18),
+      item('Localidad', 670, y - 24, 41),
+      item('es', 685, y - 36, 10),
+      item('Censor', 728, y, 30),
+      item('12/7/2026', 50, 430, 40),
+      item('2:49PM', 59, 400, 28),
+      item('2:49PM', 122, 400, 28),
+      item('12:40PM', 180, 400, 32),
+      item('1:00PM', 242, 400, 28),
+      item('SALA 3', 314, 400, 27),
+      item('Hechizo: Bienvenidos a Hexe Esp', 372, 400, 122),
+      item('3D', 541, 400, 16),
+      item('S?', 680, 400, 10),
+      item('A', 740, 400, 6),
+      item('4:18PM', 59, 370, 28),
+      item('4:18PM', 122, 370, 28),
+      item('1:20PM', 184, 370, 28),
+      item('1:40PM', 242, 370, 28),
+      item('SALA 1', 314, 370, 27),
+      item('Los Juegos Del Hambre: Amanecer', 372, 368, 128),
+      item('DEFAULT', 541, 370, 36),
+      item('S?', 680, 370, 10),
+      item('B', 740, 370, 6),
+      item('Esp', 372, 357, 14),
+      item('12/7/2026', 699, 42, 32),
+      item('9:08:48AM', 736, 42, 48),
+      item('1 / 1', 757, 30, 28),
+    ],
+  }
+}
 
 function compact(session: {
   screen: number

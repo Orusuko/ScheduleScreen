@@ -1,4 +1,4 @@
-import type { ParsedReport, Session } from '../../types'
+import type { FilmFormat, ParsedReport, Session } from '../../types'
 import { sessionId } from '../../types'
 import { atCivilTime, atOperationalTime, parseClock, parseDmy, parseMdy } from '../../utils/time'
 import { ImportError } from './errors'
@@ -7,21 +7,57 @@ import { splitTitle } from './title'
 export type RawItem = { text: string; x: number; y: number; width: number }
 export type RawPage = { items: RawItem[] }
 
-type ColumnKey = 'finish' | 'cleanup' | 'start' | 'feature' | 'screen' | 'title' | 'private' | 'seats' | 'censor'
+type ColumnKey = 'finish' | 'cleanup' | 'start' | 'feature' | 'screen' | 'title' | 'private' | 'seats' | 'censor' | 'movieFormat'
 
-const HEADER_TEXT: Record<string, ColumnKey> = {
+/**
+ * Frase del encabezado, sin acentos ni espacios.
+ * v.220911 usa Start/Feature/Screen. v.260914 usa Comienzo Función,
+ * Comienzo Película, Pantalla y agrega Movie Format. «Función» y «Comienzo»
+ * se repiten, así que la frase se arma con las palabras apiladas en la misma X.
+ */
+const HEADER_PHRASES: Record<string, ColumnKey> = {
   finish: 'finish',
-  cleanup: 'cleanup',
-  complete: 'cleanup',
+  cleanupcomplete: 'cleanup',
   start: 'start',
   feature: 'feature',
   screen: 'screen',
-  'film title': 'title',
-  private: 'private',
-  screening: 'private',
-  'seat allocation': 'seats',
+  filmtitle: 'title',
+  privatescreening: 'private',
+  seatallocation: 'seats',
   censor: 'censor',
+  comienzofuncion: 'start',
+  comienzopelicula: 'feature',
+  pantalla: 'screen',
+  movieformat: 'movieFormat',
+  funcionprivada: 'private',
+  asignaciondelocalidades: 'seats',
 }
+
+/** Palabras que sí identifican el renglón de encabezados. «es» y «n de» no, porque son restos del corte. */
+const HEADER_FRAGMENTS = new Set([
+  'finish',
+  'cleanup',
+  'complete',
+  'start',
+  'feature',
+  'screen',
+  'filmtitle',
+  'private',
+  'screening',
+  'seatallocation',
+  'censor',
+  'comienzo',
+  'funcion',
+  'pelicula',
+  'pantalla',
+  'movie',
+  'format',
+  'privada',
+  'asignacio',
+  'asignacion',
+  'localidad',
+  'localidades',
+])
 
 const COLUMN_LABEL: Record<ColumnKey, string> = {
   finish: 'Finish',
@@ -33,7 +69,21 @@ const COLUMN_LABEL: Record<ColumnKey, string> = {
   private: 'Private Screening',
   seats: 'Seat Allocation',
   censor: 'Censor',
+  movieFormat: 'Movie Format',
 }
+
+const ALL_KEYS: ColumnKey[] = [
+  'finish',
+  'cleanup',
+  'start',
+  'feature',
+  'screen',
+  'title',
+  'private',
+  'seats',
+  'censor',
+  'movieFormat',
+]
 
 const REQUIRED: ColumnKey[] = [
   'finish',
@@ -60,6 +110,7 @@ type Draft = {
   titleRaw: string
   seats: string
   censor: string
+  movieFormat: string
   privateScreening: string | null
 }
 
@@ -238,19 +289,22 @@ function generatedAtOf(items: RawItem[]): string | null {
 }
 
 function columnsOf(items: RawItem[], pageNo: number): { columns: Column[]; headerItems: RawItem[] } {
-  const candidates = items.filter((item) => HEADER_TEXT[normalize(item.text)])
-  if (candidates.length === 0) {
+  const headerItems = headerBand(items)
+  if (headerItems.length === 0) {
     throw new ImportError('missing-columns', `Página ${pageNo}: no se encontraron los encabezados de columna.`)
   }
-  const anchor = Math.max(...candidates.map((item) => item.y))
-  const headerItems = candidates.filter((item) => item.y <= anchor + 4 && item.y >= anchor - 18)
   const boxes = new Map<ColumnKey, { x0: number; x1: number }>()
-  for (const item of headerItems) {
-    const key = HEADER_TEXT[normalize(item.text)]
-    const box = boxes.get(key) ?? { x0: Number.POSITIVE_INFINITY, x1: Number.NEGATIVE_INFINITY }
-    box.x0 = Math.min(box.x0, item.x)
-    box.x1 = Math.max(box.x1, item.x + item.width)
-    boxes.set(key, box)
+  for (const group of headerGroups(headerItems)) {
+    const label = [...group.items].sort((a, b) => b.y - a.y || a.x - b.x).map((item) => item.text).join(' ')
+    const folded = foldHeader(label)
+    const key = HEADER_PHRASES[folded] ?? (folded.startsWith('asignacionde') ? 'seats' : undefined)
+    if (!key) {
+      throw new ImportError('missing-columns', `Página ${pageNo}: encabezado no reconocido («${label}»).`)
+    }
+    if (boxes.has(key)) {
+      throw new ImportError('missing-columns', `Página ${pageNo}: la columna ${COLUMN_LABEL[key]} está repetida.`)
+    }
+    boxes.set(key, { x0: group.x0, x1: group.x1 })
   }
   const missing = REQUIRED.filter((key) => !boxes.has(key))
   if (missing.length > 0) {
@@ -259,16 +313,66 @@ function columnsOf(items: RawItem[], pageNo: number): { columns: Column[]; heade
       `Página ${pageNo}: faltan columnas (${missing.map((key) => COLUMN_LABEL[key]).join(', ')}).`,
     )
   }
-  const ordered = REQUIRED.map((key) => {
-    const box = boxes.get(key)!
-    return { key, center: (box.x0 + box.x1) / 2 }
-  }).sort((a, b) => a.center - b.center)
-  const columns = ordered.map((column, index) => ({
-    key: column.key,
-    left: index === 0 ? Number.NEGATIVE_INFINITY : (ordered[index - 1].center + column.center) / 2,
-    right: index === ordered.length - 1 ? Number.POSITIVE_INFINITY : (column.center + ordered[index + 1].center) / 2,
-  }))
+  const ordered = [...boxes.entries()]
+    .map(([key, box]) => ({ key, box, center: (box.x0 + box.x1) / 2 }))
+    .sort((a, b) => a.center - b.center)
+  const columns = ordered.map((column, index) => {
+    const previous = ordered[index - 1]
+    const next = ordered[index + 1]
+    let left = previous ? (previous.center + column.center) / 2 : Number.NEGATIVE_INFINITY
+    const right = next ? (column.center + next.center) / 2 : Number.POSITIVE_INFINITY
+    // El título va alineado a la izquierda y el encabezado, centrado. Un «Esp» suelto
+    // caería en Pantalla si el corte fuera el punto medio de los encabezados.
+    if (column.key === 'title' && previous) left = Math.min(left, previous.box.x1 + 8)
+    return { key: column.key, left, right }
+  })
+  const titleIndex = columns.findIndex((column) => column.key === 'title')
+  if (titleIndex > 0) columns[titleIndex - 1].right = columns[titleIndex].left
   return { columns, headerItems }
+}
+
+/**
+ * El encabezado nuevo parte «Asignación de Localidades» en cuatro renglones.
+ * Se crece de a un renglón (~12 px) y solo hacia la misma columna: la fecha
+ * operativa queda a unos 20 px y no debe pegarse a Finish.
+ */
+function headerBand(items: RawItem[]): RawItem[] {
+  const seeds = items.filter((item) => HEADER_FRAGMENTS.has(foldHeader(item.text)))
+  if (seeds.length === 0) return []
+  const anchor = Math.max(...seeds.map((item) => item.y))
+  const included = seeds.filter((item) => item.y >= anchor - 16 && item.y <= anchor + 4)
+  const pending = [...included]
+  while (pending.length > 0) {
+    const known = pending.pop() as RawItem
+    for (const item of items) {
+      if (included.includes(item)) continue
+      if (Math.abs(known.y - item.y) > 15) continue
+      const knownRight = known.x + known.width
+      const itemRight = item.x + item.width
+      if (item.x > knownRight + 1.5 || itemRight < known.x - 1.5) continue
+      included.push(item)
+      pending.push(item)
+    }
+  }
+  return included
+}
+
+type HeaderGroup = { x0: number; x1: number; items: RawItem[] }
+
+function headerGroups(items: RawItem[]): HeaderGroup[] {
+  const groups: HeaderGroup[] = []
+  for (const item of [...items].sort((a, b) => a.x - b.x)) {
+    const right = item.x + item.width
+    const group = groups.find((entry) => item.x <= entry.x1 + 1.5 && right >= entry.x0 - 1.5)
+    if (!group) {
+      groups.push({ x0: item.x, x1: right, items: [item] })
+      continue
+    }
+    group.x0 = Math.min(group.x0, item.x)
+    group.x1 = Math.max(group.x1, right)
+    group.items.push(item)
+  }
+  return groups
 }
 
 function rowsToSessions(
@@ -310,7 +414,7 @@ function rowsToSessions(
       screen: draft.screen,
       title: split.title,
       language: split.language,
-      format: split.format,
+      format: filmFormat(split.format, draft.movieFormat),
       censor: draft.censor,
       seatAllocation: draft.seats,
       privateScreening: draft.privateScreening,
@@ -372,6 +476,7 @@ function rowsToSessions(
       titleRaw: cells.title,
       seats: cells.seats.trim(),
       censor,
+      movieFormat: cells.movieFormat,
       privateScreening: cells.private ? cells.private.trim() : null,
     }
   }
@@ -406,7 +511,7 @@ function cellsOf(items: RawItem[], columns: Column[]): Record<ColumnKey, string>
     grouped.set(column.key, list)
   }
   const cells = {} as Record<ColumnKey, string>
-  for (const key of REQUIRED) cells[key] = ''
+  for (const key of ALL_KEYS) cells[key] = ''
   for (const [key, list] of grouped) cells[key] = joinText(list).trim()
   return cells
 }
@@ -435,6 +540,15 @@ function joinText(items: RawItem[]): string {
   return text.replace(/\s+/g, ' ').trim()
 }
 
-function normalize(value: string): string {
-  return value.trim().toLowerCase().replace(/\s+/g, ' ')
+function foldHeader(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '')
+}
+
+/** DEFAULT es 2D. Si la columna o el título dicen 3D, la función es 3D. */
+function filmFormat(fromTitle: FilmFormat, movieFormat: string): FilmFormat {
+  return /\b3d\b/i.test(movieFormat) ? '3D' : fromTitle
 }
