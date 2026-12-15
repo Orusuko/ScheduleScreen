@@ -35,7 +35,7 @@ Hay dos PDF reales. `fixtures/2026-11-18-session-by-finish-time.pdf` es el repor
 
 El archivo listo está en `descargas/Orden-de-Salidas.apk` (unos 5 MB). En el teléfono, ábrelo con Chrome:
 
-https://github.com/Orusuko/ScheduleScreen/raw/cursor/orden-de-salidas-2668/descargas/Orden-de-Salidas.apk
+https://github.com/Orusuko/ScheduleScreen/raw/main/descargas/Orden-de-Salidas.apk
 
 1. Se descarga un archivo `.apk`.
 2. Si Chrome dice que puede ser dañino, elige **Descargar de todas formas**. No viene de Play Store; es la app de este repositorio.
