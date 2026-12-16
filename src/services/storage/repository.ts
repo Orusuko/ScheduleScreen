@@ -1,4 +1,4 @@
-import { defaultAppData, type AppData, type OperationalDay, type Settings } from '../../types'
+import { defaultAppData, type AppData, type OperationalDay, type Session, type Settings } from '../../types'
 import { retainDays } from './reimport'
 
 export const DATA_FILE = 'schedule.json'
@@ -85,17 +85,46 @@ export class Repository {
 export function parseData(raw: string | null): AppData | null {
   if (!raw) return null
   try {
-    const value = JSON.parse(raw) as Partial<AppData>
-    if (value.schemaVersion !== 1 || !Array.isArray(value.days) || typeof value.settings !== 'object') return null
+    const value = JSON.parse(raw) as {
+      schemaVersion?: number
+      deviceId?: string
+      settings?: Settings
+      days?: OperationalDay[]
+      permissionsIntroSeen?: boolean
+    }
+    if ((value.schemaVersion !== 1 && value.schemaVersion !== 2) || !Array.isArray(value.days) || typeof value.settings !== 'object') {
+      return null
+    }
     return {
-      schemaVersion: 1,
+      schemaVersion: 2,
+      deviceId: typeof value.deviceId === 'string' && value.deviceId ? value.deviceId : newDeviceId(),
       settings: { ...defaultAppData().settings, ...value.settings },
-      days: value.days as OperationalDay[],
+      days: (value.days ?? []).map(normalizeDay),
       permissionsIntroSeen: Boolean(value.permissionsIntroSeen),
     }
   } catch {
     return null
   }
+}
+
+function normalizeDay(day: OperationalDay): OperationalDay {
+  return {
+    ...day,
+    sessions: (day.sessions ?? []).map((session) => ({
+      ...session,
+      cleanUpdatedAt: session.cleanUpdatedAt ?? null,
+    })),
+  }
+}
+
+function newDeviceId(): string {
+  const cryptoRef = globalThis.crypto
+  if (cryptoRef?.randomUUID) return cryptoRef.randomUUID()
+  return `phone-${Date.now()}`
+}
+
+export function touchClean(session: Session, clean: boolean, at: string): Session {
+  return { ...session, clean, cleanedAt: clean ? at : null, cleanUpdatedAt: at }
 }
 
 export function applySettings(data: AppData, patch: Partial<Settings>): AppData {

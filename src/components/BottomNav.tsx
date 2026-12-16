@@ -1,7 +1,8 @@
-export type Tab = 'home' | 'import' | 'settings'
+export type Tab = 'home' | 'dashboard' | 'import' | 'settings'
 
 const ITEMS: { id: Tab; label: string }[] = [
   { id: 'home', label: 'Inicio' },
+  { id: 'dashboard', label: 'Dashboard' },
   { id: 'import', label: 'Importar' },
   { id: 'settings', label: 'Ajustes' },
 ]
@@ -24,6 +25,13 @@ function NavIcon({ name }: { name: Tab }) {
     return (
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1v-9.5Z" />
+      </svg>
+    )
+  }
+  if (name === 'dashboard') {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M5 16V9M10 16V5M15 16v-6M19 16V8" />
       </svg>
     )
   }

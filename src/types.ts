@@ -26,6 +26,8 @@ export type Session = {
   privateScreening: string | null
   clean: boolean
   cleanedAt: string | null
+  /** Hora de la última acción de limpia. Vacío si nadie la ha tocado. No se muestra. */
+  cleanUpdatedAt: string | null
 }
 
 export type OperationalDay = {
@@ -53,7 +55,8 @@ export type Settings = {
 }
 
 export type AppData = {
-  schemaVersion: 1
+  schemaVersion: 2
+  deviceId: string
   settings: Settings
   days: OperationalDay[]
   permissionsIntroSeen: boolean
@@ -82,7 +85,8 @@ export const DEFAULT_SETTINGS: Settings = {
 
 export function defaultAppData(): AppData {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
+    deviceId: globalThis.crypto?.randomUUID?.() ?? `phone-${Date.now()}`,
     settings: { ...DEFAULT_SETTINGS },
     days: [],
     permissionsIntroSeen: false,

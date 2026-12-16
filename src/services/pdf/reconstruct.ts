@@ -420,6 +420,7 @@ function rowsToSessions(
       privateScreening: draft.privateScreening,
       clean: false,
       cleanedAt: null,
+      cleanUpdatedAt: null,
     })
     draft = null
   }
