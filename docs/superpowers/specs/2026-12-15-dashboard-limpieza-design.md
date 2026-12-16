@@ -52,7 +52,7 @@ Es una API HTTP pequeña en este repositorio, con Postgres. La app no lleva la b
 
 La dirección y la clave del cine entran al construir el APK (`VITE_SYNC_URL` y `VITE_SYNC_KEY`). Si la dirección está vacía, no hay sincronización y el panel no muestra la pastilla de estado. Así funcionan el desarrollo y las pruebas.
 
-No hay cuentas personales. La clave va en el APK y la envía cada teléfono como `Authorization: Bearer`.
+No hay cuentas personales. La clave va en el APK y la envía cada teléfono como `Authorization: Bearer`. Quien tenga el APK puede leerla, así que se trata como pública. El servicio solo acepta `GET /v1/marks` y `PUT /v1/marks`. Rechaza un identificador que no sea `AAAA-MM-DD|sala|inicio`, una fecha que no sea `AAAA-MM-DD`, más de tres fechas en la consulta y más de 100 marcas en una subida. Acepta como máximo 30 peticiones por minuto para el mismo `deviceId`.
 
 Solo viajan marcas. No se suben el PDF, los títulos, el idioma, la clasificación ni los ajustes.
 
@@ -68,6 +68,8 @@ Una marca tiene:
 - `deviceId`
 
 La tabla usa `id` como clave. El teléfono solo sube funciones cuyo `cleanUpdatedAt` tiene valor.
+
+En cada petición que sí se autentica, el servicio borra las marcas cuya fecha operativa sea anterior en más de siete días al día operativo vigente en América/Ciudad de México. El teléfono solo conserva tres días, así que siete alcanza para sincronizarlos y la tabla no crece sin límite.
 
 Rutas:
 
@@ -95,12 +97,13 @@ Con dirección configurada:
 - Mientras la app está abierta, en primer plano y con internet, repite ese ciclo cada 60 segundos.
 - El teléfono no se queda despierto de noche para sincronizar. La tabla del servicio conserva el día. Cualquier teléfono que abra la app en línea lo ve.
 
-Si no hay red, o el último intento falla, la marca queda en el teléfono y se reintenta en el siguiente ciclo. El encabezado dice «Sin conexión». Dice «Al día» cuando la última bajada y la última subida salieron bien.
+Si no hay red, o el último intento falla, la marca queda en el teléfono y se reintenta en el siguiente ciclo. El encabezado dice «Sin conexión». Dice «Al día» cuando la última bajada y la última subida salieron bien. Una marca rechazada por ir adelantada también deja «Sin conexión»: no hay un aviso aparte para el reloj.
 
 ## Pruebas
 
 - Con un reloj fijo, una función pasa por gris, azul, rojo, «Ayuda» y verde según la marca y la siguiente hora de entrada.
 - La fusión: la hora más nueva gana, una hora vieja no pisa, el empate se queda en limpia, y una hora más de cinco minutos en el futuro se rechaza.
+- El servicio rechaza un lote de más de 100 marcas, más de tres fechas, un identificador mal formado, y borra las marcas de hace más de siete días operativos.
 - El cliente de sincronización, contra un servicio falso: sube solo funciones tocadas, aplica una marca remota más nueva y conserva la local si es más nueva.
 - El Dashboard arma una fila por sala del día importado y, sin PDF de ese día, no dibuja funciones.
 
