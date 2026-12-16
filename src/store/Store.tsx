@@ -1,16 +1,21 @@
 import { App as CapApp } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
 import { StatusBar, Style } from '@capacitor/status-bar'
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { SyncQueue } from '../services/native/plugins'
 import { syncNotifications } from '../services/notifications/scheduler'
 import { capacitorFiles } from '../services/storage/capacitorFiles'
-import { Repository, applySettings } from '../services/storage/repository'
+import { Repository, applySettings, touchClean } from '../services/storage/repository'
+import { exchangeMarks, pushBody, syncEnv } from '../services/sync/client'
 import { dayFromReport, planReimport } from '../services/storage/reimport'
 import type { AppData, ParsedReport, Settings, ThemeChoice } from '../types'
+
+export type SyncStatus = 'off' | 'synced' | 'offline'
 
 type StoreValue = {
   data: AppData
   ready: boolean
+  syncStatus: SyncStatus
   storageError: string | null
   patchSettings: (patch: Partial<Settings>) => Promise<void>
   toggleClean: (id: string) => Promise<void>
@@ -23,14 +28,40 @@ const repository = new Repository(capacitorFiles)
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<AppData | null>(null)
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>(syncEnv().enabled ? 'offline' : 'off')
   const [storageError, setStorageError] = useState<string | null>(null)
+  const dataRef = useRef<AppData | null>(null)
+  const syncing = useRef(false)
+  dataRef.current = data
 
-  const persist = useCallback(async (next: AppData) => {
+  const remember = useCallback(async (next: AppData) => {
     await repository.save(next)
     const saved = await repository.load()
+    dataRef.current = saved
     setData(saved)
     await syncNotifications(saved)
+    return saved
   }, [])
+
+  const runSync = useCallback(async (source?: AppData) => {
+    const env = syncEnv()
+    const current = source ?? dataRef.current
+    if (!env.enabled || !current || syncing.current) return
+    syncing.current = true
+    try {
+      const result = await exchangeMarks(current, env)
+      setSyncStatus(result.ok ? 'synced' : 'offline')
+      const changed = JSON.stringify(result.data.days) !== JSON.stringify(current.days)
+      const saved = changed ? await remember(result.data) : current
+      if (Capacitor.isNativePlatform() && collectHasMarks(saved)) {
+        await SyncQueue.enqueue({ url: env.url, key: env.key, body: pushBody(saved) }).catch(() => undefined)
+      }
+    } catch {
+      setSyncStatus('offline')
+    } finally {
+      syncing.current = false
+    }
+  }, [remember])
 
   useEffect(() => {
     let cancelled = false
@@ -38,8 +69,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       .load()
       .then(async (loaded) => {
         if (cancelled) return
+        dataRef.current = loaded
         setData(loaded)
         await syncNotifications(loaded)
+        void runSync(loaded)
       })
       .catch((error: unknown) => {
         if (!cancelled) setStorageError(error instanceof Error ? error.message : 'No se pudieron leer los datos.')
@@ -47,17 +80,41 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [runSync])
 
   useEffect(() => {
     if (!data) return
     const remove = CapApp.addListener('appStateChange', ({ isActive }) => {
-      if (isActive) void syncNotifications(data)
+      if (isActive) {
+        void syncNotifications(dataRef.current ?? data)
+        void runSync()
+      } else if (syncEnv().enabled && dataRef.current && Capacitor.isNativePlatform()) {
+        void SyncQueue.enqueue({
+          url: syncEnv().url,
+          key: syncEnv().key,
+          body: pushBody(dataRef.current),
+        }).catch(() => undefined)
+      }
     })
     return () => {
       void remove.then((handle) => handle.remove())
     }
-  }, [data])
+  }, [data, runSync])
+
+  useEffect(() => {
+    if (!syncEnv().enabled) return
+    const tick = () => {
+      if (document.visibilityState === 'visible') void runSync()
+    }
+    const timer = window.setInterval(tick, 60_000)
+    window.addEventListener('online', tick)
+    document.addEventListener('visibilitychange', tick)
+    return () => {
+      window.clearInterval(timer)
+      window.removeEventListener('online', tick)
+      document.removeEventListener('visibilitychange', tick)
+    }
+  }, [runSync])
 
   useEffect(() => {
     if (!data) return
@@ -75,20 +132,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return {
       data,
       ready: true,
+      syncStatus,
       storageError,
       async patchSettings(patch) {
-        await persist(applySettings(data, patch))
+        await remember(applySettings(data, patch))
       },
       async toggleClean(id) {
+        const at = new Date().toISOString()
         const days = data.days.map((day) => ({
           ...day,
-          sessions: day.sessions.map((session) => {
-            if (session.id !== id) return session
-            const clean = !session.clean
-            return { ...session, clean, cleanedAt: clean ? new Date().toISOString() : null }
-          }),
+          sessions: day.sessions.map((session) => (session.id === id ? touchClean(session, !session.clean, at) : session)),
         }))
-        await persist({ ...data, days })
+        const saved = await remember({ ...data, days })
+        await runSync(saved)
       },
       async commitImport(report, dropFuture) {
         const existing = data.days.find((day) => day.operationalDate === report.operationalDate)
@@ -96,13 +152,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const sessions = dropFuture ? plan.dropping : plan.keeping
         const day = dayFromReport(report, sessions, new Date().toISOString())
         const days = data.days.filter((entry) => entry.operationalDate !== report.operationalDate)
-        await persist({ ...data, days: [...days, day] })
+        const saved = await remember({ ...data, days: [...days, day] })
+        await runSync(saved)
       },
       async finishIntro() {
-        await persist({ ...data, permissionsIntroSeen: true })
+        await remember({ ...data, permissionsIntroSeen: true })
       },
     }
-  }, [data, persist, storageError])
+  }, [data, remember, runSync, storageError, syncStatus])
 
   if (storageError && !data) {
     return (
@@ -126,6 +183,10 @@ export function useStore(): StoreValue {
   const value = useContext(StoreContext)
   if (!value) throw new Error('useStore fuera del proveedor')
   return value
+}
+
+function collectHasMarks(data: AppData): boolean {
+  return data.days.some((day) => day.sessions.some((session) => session.cleanUpdatedAt))
 }
 
 function applyTheme(choice: ThemeChoice): void {

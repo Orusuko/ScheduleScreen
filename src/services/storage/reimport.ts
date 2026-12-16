@@ -41,8 +41,13 @@ function changed(previous: Session, next: Session): boolean {
 }
 
 function withCleanState(next: Session, previous: Session | null): Session {
-  if (!previous) return { ...next, clean: false, cleanedAt: null }
-  return { ...next, clean: previous.clean, cleanedAt: previous.cleanedAt }
+  if (!previous) return { ...next, clean: false, cleanedAt: null, cleanUpdatedAt: null }
+  return {
+    ...next,
+    clean: previous.clean,
+    cleanedAt: previous.cleanedAt,
+    cleanUpdatedAt: previous.cleanUpdatedAt ?? null,
+  }
 }
 
 /**

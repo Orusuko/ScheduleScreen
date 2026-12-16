@@ -8,15 +8,7 @@ export function leadText(ms: number): string {
 
 export function statusText(view: SessionView, now: Date): string {
   const { session, margin } = view
-  if (session.clean) {
-    if (!session.cleanedAt) return 'Limpia ✓'
-    const when = formatTime(session.cleanedAt)
-    if (!margin.nextStart) return `Limpia a las ${when}`
-    const delta = diffMinutes(margin.nextStart, session.cleanedAt)
-    if (delta > 0) return `Limpia a las ${when} · ${delta} min antes`
-    if (delta < 0) return `Limpia a las ${when} · ${Math.abs(delta)} min tarde`
-    return `Limpia a las ${when}`
-  }
+  if (session.clean) return 'Limpia'
   const finishMs = Date.parse(session.finish)
   const nowMs = now.getTime()
   if (finishMs > nowMs) return `Sale en ${leadText(finishMs - nowMs)}`

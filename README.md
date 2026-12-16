@@ -1,6 +1,6 @@
 # Orden de Salidas
 
-Aplicación Android, sin servidor, para el personal de C. Santa Anita VIP. Importa el PDF de Vista (**Session by Finish Time** o **Session by Start Time**), muestra las salidas del día operativo y el margen de limpieza de cada sala.
+Aplicación Android, sin servidor, para el personal de C. Santa Anita VIP. Importa el PDF de Vista (**Session by Finish Time** o **Session by Start Time**), muestra las salidas del día operativo y el margen de limpieza de cada sala. **Dashboard** muestra el estado de cada sala en una línea de tiempo: azul en curso, rojo sin limpiar, verde limpia. La hora de la limpieza no se muestra.
 
 Eslogan: Planifica · Limpia · Repite.
 
@@ -21,7 +21,9 @@ npm install
 npm run dev
 ```
 
-Abre la dirección que imprime Vite. La lista, la importación, la limpieza y los temas funcionan ahí. Los avisos con la pantalla bloqueada solo existen en el teléfono; el botón **Probar notificación** usa el aviso del navegador.
+Abre la dirección que imprime Vite. La lista, el Dashboard, la importación, la limpieza y los temas funcionan ahí. Los avisos con la pantalla bloqueada solo existen en el teléfono; el botón **Probar notificación** usa el aviso del navegador.
+
+Para compartir las marcas entre teléfonos, arranca `sync-server/server.ts` con `SYNC_KEY` y, si hay Postgres, `DATABASE_URL`. Al construir la app define `VITE_SYNC_URL` y `VITE_SYNC_KEY`. Si faltan, el Dashboard sigue mostrando el estado guardado en el teléfono y no muestra la pastilla de conexión.
 
 ## Pruebas
 

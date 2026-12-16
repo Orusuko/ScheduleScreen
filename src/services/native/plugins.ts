@@ -70,6 +70,20 @@ export const ShareImport = registerPlugin<ShareImportPlugin>('ShareImport', {
   web: () => new ShareImportWeb(),
 })
 
+type SyncQueuePlugin = {
+  enqueue(options: { url: string; key: string; body: string }): Promise<void>
+}
+
+class SyncQueueWeb extends WebPlugin implements SyncQueuePlugin {
+  async enqueue(): Promise<void> {
+    // En el navegador la sincronización ocurre con la página abierta.
+  }
+}
+
+export const SyncQueue = registerPlugin<SyncQueuePlugin>('SyncQueue', {
+  web: () => new SyncQueueWeb(),
+})
+
 export function base64ToBytes(base64: string): Uint8Array {
   const binary = atob(base64)
   const bytes = new Uint8Array(binary.length)

@@ -11,3 +11,4 @@ android/captures
 *.apk
 !descargas/Orden-de-Salidas.apk
 .vite
+.superpowers/

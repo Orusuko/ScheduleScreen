@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { BottomNav, type Tab } from './components/BottomNav'
 import { ShareImport, base64ToBytes } from './services/native/plugins'
+import { DashboardScreen } from './screens/DashboardScreen'
 import { HomeScreen } from './screens/HomeScreen'
 import { ImportScreen } from './screens/ImportScreen'
 import { PermissionsScreen } from './screens/PermissionsScreen'
@@ -36,6 +37,7 @@ export function App() {
   return (
     <div className="app">
       {tab === 'home' && <HomeScreen onImport={() => setTab('import')} onSettings={() => setTab('settings')} />}
+      {tab === 'dashboard' && <DashboardScreen />}
       {tab === 'import' && <ImportScreen sharedPdf={sharedPdf} onConsumed={() => setSharedPdf(null)} />}
       {tab === 'settings' && <SettingsScreen />}
       <BottomNav tab={tab} onChange={setTab} />

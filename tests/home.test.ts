@@ -83,7 +83,7 @@ describe('lista y margen', () => {
     const home = buildHome(marked, settings, now)
     const sala10 = home.pasadas[0].sessions[0]
     expect(sala10.urgency).toBe('clean')
-    expect(statusText(sala10, now)).toBe('Limpia a las 3:09 PM · 6 min antes')
+    expect(statusText(sala10, now)).toBe('Limpia')
   })
 
   it('agrupa la misma hora y pone primero el margen más corto', () => {

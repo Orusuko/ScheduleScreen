@@ -103,5 +103,6 @@ export function makeSession(partial: Pick<Session, 'screen' | 'start' | 'finish'
     privateScreening: partial.privateScreening ?? null,
     clean: partial.clean ?? false,
     cleanedAt: partial.cleanedAt ?? null,
+    cleanUpdatedAt: partial.cleanUpdatedAt ?? null,
   }
 }
