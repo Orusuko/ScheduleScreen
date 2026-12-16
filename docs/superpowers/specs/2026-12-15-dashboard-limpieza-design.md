@@ -4,9 +4,20 @@ Fecha: 15 de diciembre de 2026
 
 ## Propósito
 
-El personal de C. Santa Anita VIP necesita ver, en el teléfono, cómo va la limpieza de las salas durante el día operativo. El panel es aparte de Inicio. Sirve para mirar el progreso y notar si una sala se quedó sin limpiar cuando la siguiente función ya dejó entrar gente.
+Lo que importa es el estado de cada sala, no la hora en que alguien la marcó. El panel es aparte de Inicio y lo usan dos grupos con la misma vista:
 
-La marca de limpia se sigue poniendo en Inicio. El Dashboard no la cambia.
+- Quien opera se coordina: ve qué salas están libres de ir a limpiar y cómo repartirse el trabajo.
+- Quien supervisa mira si el día va bien o si alguna sala pide ayuda.
+
+La marca de limpia se sigue poniendo en Inicio. El Dashboard no la cambia. Ni el panel ni la tarjeta de Inicio muestran la hora de la limpieza. En Inicio, una sala marcada dice «Limpia».
+
+## Ahorro de batería
+
+La sincronización sigue el criterio que ya tienen los avisos. No pide salir del ahorro de batería, no crea alarmas y no mantiene el teléfono despierto.
+
+Con la app abierta, si aparece internet, envía en ese momento las marcas guardadas y baja las de los demás. Mientras sigue abierta y en primer plano, repite el ciclo cada 60 segundos.
+
+Con la app cerrada o en segundo plano, las marcas siguen en el teléfono. Un trabajo diferido de Android, con red y sin alarma exacta, las envía cuando el sistema permite usar la red. Puede esperar a que el teléfono despierte por su cuenta. No apaga el ahorro de batería. La siguiente vez que alguien abre la app, el envío ocurre enseguida si ya hay internet.
 
 ## Pantalla
 
@@ -16,7 +27,7 @@ El Dashboard muestra el día operativo que ya usa Inicio (cambia a las 6:00). Ha
 
 Cada función es una barra desde Comienzo Película hasta Finish.
 
-Al tocar una barra se abre el detalle: sala, título, Comienzo Película, Finish y el estado. No hay botón para marcar ni para quitar la marca.
+Al tocar una barra se abre el detalle: sala, título, Comienzo Película, Finish y el estado. El detalle no incluye la hora en que se limpió. No hay botón para marcar ni para quitar la marca.
 
 Si el teléfono no tiene importado el PDF de ese día, el panel lo dice y no inventa funciones. Las marcas que existan en el servicio no alcanzan para dibujar el día.
 
@@ -38,7 +49,7 @@ La última función de una sala puede quedar roja. No dice «Ayuda», porque no 
 
 El archivo local sigue siendo la cartelera. Su versión pasa de 1 a 2.
 
-Cada función gana `cleanUpdatedAt`. Es la hora de la última acción de limpia o de quitar la marca. Queda vacío si nadie la ha tocado en ningún teléfono.
+Cada función gana `cleanUpdatedAt`. Sirve solo para decidir qué acción es más nueva cuando dos teléfonos discrepan. No se muestra. Queda vacío si nadie la ha tocado en ningún teléfono. `cleanedAt` se sigue guardando por compatibilidad con los datos ya instalados y tampoco se muestra.
 
 La app guarda un `deviceId` creado una sola vez. Identifica el teléfono que hizo la última acción. No se muestra en el panel.
 
@@ -95,7 +106,7 @@ Con dirección configurada:
 - Al marcar o quitar la marca, si hay internet, sube en ese momento.
 - Al abrir la app y al volver a primer plano, baja los días guardados y sube las marcas locales más nuevas.
 - Mientras la app está abierta, en primer plano y con internet, repite ese ciclo cada 60 segundos.
-- El teléfono no se queda despierto de noche para sincronizar. La tabla del servicio conserva el día. Cualquier teléfono que abra la app en línea lo ve.
+- El teléfono no se queda despierto para sincronizar. Con la app cerrada, el trabajo diferido descrito arriba envía las marcas pendientes cuando Android deja usar la red. La tabla del servicio conserva el día, así que operación y supervisión ven el mismo estado en cuanto esa subida termina.
 
 Si no hay red, o el último intento falla, la marca queda en el teléfono y se reintenta en el siguiente ciclo. El encabezado dice «Sin conexión». Dice «Al día» cuando la última bajada y la última subida salieron bien. Una marca rechazada por ir adelantada también deja «Sin conexión»: no hay un aviso aparte para el reloj.
 
@@ -105,7 +116,8 @@ Si no hay red, o el último intento falla, la marca queda en el teléfono y se r
 - La fusión: la hora más nueva gana, una hora vieja no pisa, el empate se queda en limpia, y una hora más de cinco minutos en el futuro se rechaza.
 - El servicio rechaza un lote de más de 100 marcas, más de tres fechas, un identificador mal formado, y borra las marcas de hace más de siete días operativos.
 - El cliente de sincronización, contra un servicio falso: sube solo funciones tocadas, aplica una marca remota más nueva y conserva la local si es más nueva.
-- El Dashboard arma una fila por sala del día importado y, sin PDF de ese día, no dibuja funciones.
+- El Dashboard arma una fila por sala del día importado y, sin PDF de ese día, no dibuja funciones. El detalle y la tarjeta de Inicio no muestran la hora de la limpieza.
+- Con la app en segundo plano no se programa una alarma de sincronización. Las marcas pendientes se envían con un trabajo diferido que exige red.
 
 ## Fuera de alcance
 
@@ -113,4 +125,4 @@ Si no hay red, o el último intento falla, la marca queda en el teléfono y se r
 - Subir el PDF o la cartelera para que un teléfono sin importar vea las salas.
 - Cuentas por persona.
 - Avisos nuevos.
-- Dejar el teléfono despierto para sincronizar en segundo plano.
+- Pedir que se desactive el ahorro de batería, o usar una alarma para sincronizar.
