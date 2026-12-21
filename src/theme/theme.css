@@ -378,7 +378,8 @@ p { margin: 0; }
 .move--back { border-left-color: #0ea5e9; }
 
 .tl {
-  overflow-x: auto;
+  overflow: auto;
+  max-height: 65vh;
   margin: 0 -16px;
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
@@ -386,7 +387,8 @@ p { margin: 0; }
 }
 .tl__inner { position: relative; }
 .tl__row { display: flex; height: 30px; align-items: stretch; }
-.tl__row--hours { height: 24px; }
+.tl__row--hours { height: 24px; position: sticky; top: 0; z-index: 5; background: var(--card); border-bottom: 1px solid var(--line); }
+.tl__row--hours .tl__label { z-index: 6; }
 .tl__row--group { height: 26px; }
 .tl__row--group .tl__label { font-weight: 700; color: var(--purple); text-transform: uppercase; font-size: 0.72rem; letter-spacing: 0.06em; }
 .tl__label {

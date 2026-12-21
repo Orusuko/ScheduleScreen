@@ -79,7 +79,7 @@ export function SupervisionScreen({ onBack }: { onBack: () => void }) {
           )}
 
           <section className="panel">
-            <h2>Timeline</h2>
+            <h2>Timeline · ahora {formatTime(now.toISOString())}</h2>
             {timeline ? (
               <TimelineView timeline={timeline} now={now} />
             ) : (
