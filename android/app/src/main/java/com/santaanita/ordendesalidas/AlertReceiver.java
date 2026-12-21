@@ -21,7 +21,7 @@ public class AlertReceiver extends BroadcastReceiver {
         String title = intent.getStringExtra("title");
         String body = intent.getStringExtra("body");
         if (title == null) return;
-        AlertNotifier.show(context, id, title, body == null ? "" : body);
+        AlertNotifier.show(context, id, title, body == null ? "" : body, intent.getStringExtra("channel"));
         AlertScheduler.removeStored(context, id);
     }
 }

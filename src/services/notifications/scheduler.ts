@@ -11,6 +11,7 @@ export async function syncNotifications(data: AppData, now = new Date()): Promis
     at: Date.parse(alert.at),
     title: alert.title,
     body: alert.body,
+    channel: alert.channel,
   }))
   const fingerprint = JSON.stringify(alerts)
   if (fingerprint === syncedPlan) return

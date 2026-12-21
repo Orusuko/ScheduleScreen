@@ -6,7 +6,7 @@ import { syncNotifications } from '../services/notifications/scheduler'
 import { capacitorFiles } from '../services/storage/capacitorFiles'
 import { Repository, applySettings } from '../services/storage/repository'
 import { dayFromReport, planReimport } from '../services/storage/reimport'
-import type { AppData, ParsedReport, Settings, ThemeChoice } from '../types'
+import type { AppData, ParsedReport, Settings, StaffRoster, ThemeChoice } from '../types'
 
 type StoreValue = {
   data: AppData
@@ -16,6 +16,8 @@ type StoreValue = {
   toggleClean: (id: string) => Promise<void>
   commitImport: (report: ParsedReport, dropFuture: boolean) => Promise<void>
   finishIntro: () => Promise<void>
+  unlockSupervisor: () => Promise<void>
+  setStaff: (staff: StaffRoster | null) => Promise<void>
 }
 
 const StoreContext = createContext<StoreValue | null>(null)
@@ -100,6 +102,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
       async finishIntro() {
         await persist({ ...data, permissionsIntroSeen: true })
+      },
+      async unlockSupervisor() {
+        await persist({ ...data, supervisorUnlocked: true })
+      },
+      async setStaff(staff) {
+        await persist({ ...data, staff })
       },
     }
   }, [data, persist, storageError])

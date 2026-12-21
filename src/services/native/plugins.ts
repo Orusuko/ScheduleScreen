@@ -1,7 +1,17 @@
 import { Capacitor, registerPlugin, WebPlugin } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
 
-export type AlertPayload = { id: number; at: number; title: string; body: string }
+export type AlertPayload = { id: number; at: number; title: string; body: string; channel: 'salidas' | 'descansos' }
+
+export type OcrResult = {
+  width: number
+  height: number
+  words: { text: string; left: number; top: number; right: number; bottom: number }[]
+}
+
+type StaffOcrPlugin = {
+  read(options: { base64: string }): Promise<OcrResult>
+}
 
 type ExactAlertsPlugin = {
   replace(options: { alerts: AlertPayload[] }): Promise<{ scheduled: number }>
@@ -57,6 +67,16 @@ class ShareImportWeb extends WebPlugin implements ShareImportPlugin {
     return { base64: null, name: null }
   }
 }
+
+class StaffOcrWeb extends WebPlugin implements StaffOcrPlugin {
+  async read(): Promise<OcrResult> {
+    throw new Error('Leer la foto solo funciona en el teléfono Android. Aquí puedes capturar el horario a mano.')
+  }
+}
+
+export const StaffOcr = registerPlugin<StaffOcrPlugin>('StaffOcr', {
+  web: () => new StaffOcrWeb(),
+})
 
 export const ExactAlerts = registerPlugin<ExactAlertsPlugin>('ExactAlerts', {
   web: () => new ExactAlertsWeb(),

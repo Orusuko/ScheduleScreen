@@ -112,7 +112,7 @@ public final class AlertScheduler {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !manager.canScheduleExactAlarms()) return false;
         int id = item.getInt("id");
         long at = item.getLong("at");
-        PendingIntent fire = fireIntent(context, id, item.getString("title"), item.getString("body"));
+        PendingIntent fire = fireIntent(context, id, item.getString("title"), item.getString("body"), item.optString("channel", AlertNotifier.CHANNEL_ID));
         if (asAlarmClock) {
             Intent show = new Intent(context, MainActivity.class);
             show.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
@@ -137,15 +137,16 @@ public final class AlertScheduler {
     private static void cancel(Context context, int id) {
         AlarmManager manager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
         if (manager == null) return;
-        manager.cancel(fireIntent(context, id, "", ""));
+        manager.cancel(fireIntent(context, id, "", "", AlertNotifier.CHANNEL_ID));
     }
 
-    private static PendingIntent fireIntent(Context context, int id, String title, String body) {
+    private static PendingIntent fireIntent(Context context, int id, String title, String body, String channel) {
         Intent intent = new Intent(context, AlertReceiver.class);
         intent.setAction(AlertReceiver.ACTION_FIRE);
         intent.putExtra("id", id);
         intent.putExtra("title", title);
         intent.putExtra("body", body);
+        intent.putExtra("channel", channel);
         return PendingIntent.getBroadcast(
             context,
             id,
