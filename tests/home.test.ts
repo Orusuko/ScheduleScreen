@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildHome } from '../src/services/schedule/home'
-import { marginText, statusText } from '../src/services/schedule/format'
+import { marginText, minutesText, statusText } from '../src/services/schedule/format'
 import { DEFAULT_SETTINGS, type Settings } from '../src/types'
 import { makeSession } from './support'
 
@@ -160,5 +160,14 @@ describe('lista y margen', () => {
     const sala10 = home.actuales.flatMap((group) => group.sessions).find((view) => view.session.screen === 10)!
     expect(sala10.margin.adjustedMinutes).toBe(15)
     expect(sala10.margin.band).toBe('ajustado')
+  })
+})
+
+describe('minutesText', () => {
+  it('muestra horas y minutos desde 60 min', () => {
+    expect(minutesText(45)).toBe('45 min')
+    expect(minutesText(60)).toBe('1 h')
+    expect(minutesText(129)).toBe('2 h 9 min')
+    expect(minutesText(313)).toBe('5 h 13 min')
   })
 })
