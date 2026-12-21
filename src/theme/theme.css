@@ -378,7 +378,8 @@ p { margin: 0; }
 .move--back { border-left-color: #0ea5e9; }
 
 .tl {
-  overflow-x: auto;
+  overflow: auto;
+  max-height: 65vh;
   margin: 0 -16px;
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
@@ -386,7 +387,8 @@ p { margin: 0; }
 }
 .tl__inner { position: relative; }
 .tl__row { display: flex; height: 30px; align-items: stretch; }
-.tl__row--hours { height: 24px; }
+.tl__row--hours { height: 24px; position: sticky; top: 0; z-index: 5; background: var(--card); border-bottom: 1px solid var(--line); }
+.tl__row--hours .tl__label { z-index: 6; }
 .tl__row--group { height: 26px; }
 .tl__row--group .tl__label { font-weight: 700; color: var(--purple); text-transform: uppercase; font-size: 0.72rem; letter-spacing: 0.06em; }
 .tl__label {
@@ -409,6 +411,20 @@ p { margin: 0; }
 .tl__track { position: relative; flex: 1; }
 .tl__hour { position: absolute; top: 4px; transform: translateX(-50%); font-size: 0.7rem; color: var(--muted); white-space: nowrap; }
 .tl__grid { position: absolute; top: 0; bottom: 0; border-left: 1px dashed var(--line); }
+.tl__grid--minor { border-left-style: dotted; opacity: 0.45; }
+.tl__nowtag {
+  position: absolute;
+  top: 2px;
+  z-index: 4;
+  transform: translateX(-50%);
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: var(--red);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
 .tl__bar {
   position: absolute;
   top: 4px;

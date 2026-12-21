@@ -79,7 +79,7 @@ export function SupervisionScreen({ onBack }: { onBack: () => void }) {
           )}
 
           <section className="panel">
-            <h2>Timeline</h2>
+            <h2>Timeline · ahora {formatTime(now.toISOString())}</h2>
             {timeline ? (
               <TimelineView timeline={timeline} now={now} />
             ) : (
@@ -177,6 +177,8 @@ function TimelineView({ timeline, now }: { timeline: Timeline; now: Date }) {
   const nowX = now.getTime() >= timeline.start && now.getTime() <= timeline.end ? x(now.getTime()) : null
   const hours: number[] = []
   for (let at = timeline.start; at <= timeline.end; at += 3_600_000) hours.push(at)
+  const quarters: number[] = []
+  for (let at = timeline.start; at <= timeline.end; at += 900_000) quarters.push(at)
 
   useEffect(() => {
     const element = scroller.current
@@ -199,6 +201,11 @@ function TimelineView({ timeline, now }: { timeline: Timeline; now: Date }) {
                   {formatTime(new Date(at).toISOString()).replace(':00', '')}
                 </span>
               ))}
+              {nowX != null && (
+                <span className="tl__nowtag" style={{ left: nowX }}>
+                  {formatTime(now.toISOString()).slice(0, -3)}
+                </span>
+              )}
             </div>
           </div>
           {timeline.lanes.map((lane) => {
@@ -214,8 +221,12 @@ function TimelineView({ timeline, now }: { timeline: Timeline; now: Date }) {
                 <div className="tl__row">
                   <div className="tl__label">{lane.label}</div>
                   <div className="tl__track">
-                    {hours.map((at) => (
-                      <span key={at} className="tl__grid" style={{ left: x(at) }} />
+                    {quarters.map((at) => (
+                      <span
+                        key={at}
+                        className={(at - timeline.start) % 3_600_000 === 0 ? 'tl__grid' : 'tl__grid tl__grid--minor'}
+                        style={{ left: x(at) }}
+                      />
                     ))}
                     {lane.bars.map((bar) => (
                       <button
@@ -234,7 +245,7 @@ function TimelineView({ timeline, now }: { timeline: Timeline; now: Date }) {
               </div>
             )
           })}
-          {nowX != null && <span className="tl__now" style={{ left: LABEL_W + nowX }} />}
+          {nowX != null && <span className="tl__now" style={{ left: LABEL_W + nowX - 1 }} />}
         </div>
       </div>
       {selected && (
