@@ -50,6 +50,30 @@ export type Settings = {
   comfortableUntil: number
   safetyMargin: number
   theme: ThemeChoice
+  /** Avisos cuando alguien del personal se va a descanso y cuando debe regresar. */
+  breakAlerts: boolean
+}
+
+/** Hora de reloj tal como se escribe en la foto: «8:20 AM». */
+export type ClockRange = { start: string; end: string }
+
+export type BreakKind = 'silla1' | 'rest' | 'silla2'
+
+export type StaffMember = {
+  area: string
+  name: string
+  entry: string
+  exit: string
+  silla1: ClockRange | null
+  rest: ClockRange | null
+  silla2: ClockRange | null
+}
+
+/** Horario del personal leído de la foto. Vale para un día operativo. */
+export type StaffRoster = {
+  operationalDate: string
+  importedAt: string
+  members: StaffMember[]
 }
 
 export type AppData = {
@@ -57,6 +81,8 @@ export type AppData = {
   settings: Settings
   days: OperationalDay[]
   permissionsIntroSeen: boolean
+  supervisorUnlocked: boolean
+  staff: StaffRoster | null
 }
 
 export type ParsedReport = {
@@ -78,6 +104,7 @@ export const DEFAULT_SETTINGS: Settings = {
   comfortableUntil: 30,
   safetyMargin: 0,
   theme: 'system',
+  breakAlerts: true,
 }
 
 export function defaultAppData(): AppData {
@@ -86,6 +113,8 @@ export function defaultAppData(): AppData {
     settings: { ...DEFAULT_SETTINGS },
     days: [],
     permissionsIntroSeen: false,
+    supervisorUnlocked: false,
+    staff: null,
   }
 }
 

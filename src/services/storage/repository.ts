@@ -92,6 +92,8 @@ export function parseData(raw: string | null): AppData | null {
       settings: { ...defaultAppData().settings, ...value.settings },
       days: value.days as OperationalDay[],
       permissionsIntroSeen: Boolean(value.permissionsIntroSeen),
+      supervisorUnlocked: Boolean(value.supervisorUnlocked),
+      staff: value.staff && Array.isArray(value.staff.members) ? value.staff : null,
     }
   } catch {
     return null

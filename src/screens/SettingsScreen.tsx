@@ -12,10 +12,22 @@ import { useStore } from '../store/Store'
 import type { LeadMinutes, ThemeChoice } from '../types'
 import { formatDateTime, formatOperationalDate } from '../utils/time'
 
-export function SettingsScreen() {
-  const { data, patchSettings } = useStore()
+const UNLOCK_TAPS = 5
+
+export function SettingsScreen({ onSupervision }: { onSupervision: () => void }) {
+  const { data, patchSettings, unlockSupervisor } = useStore()
   const { settings } = data
   const [message, setMessage] = useState<string | null>(null)
+  const [versionTaps, setVersionTaps] = useState(0)
+
+  function tapVersion() {
+    if (data.supervisorUnlocked) return
+    const taps = versionTaps + 1
+    setVersionTaps(taps)
+    if (taps >= UNLOCK_TAPS) {
+      void unlockSupervisor().then(() => setMessage('Panel de supervisión activado.'))
+    }
+  }
   const [permissions, setPermissions] = useState({ notifications: '…', exact: '…', battery: '…', unrestricted: false })
 
   async function refreshPermissions() {
@@ -207,9 +219,19 @@ export function SettingsScreen() {
         </ul>
       </section>
 
+      {data.supervisorUnlocked && (
+        <section className="panel">
+          <h2>Supervisión</h2>
+          <p className="fine">Timeline de salas y personal, y avisos de descansos desde la foto de horarios.</p>
+          <button type="button" className="btn btn-primary" onClick={onSupervision}>
+            Abrir panel de supervisión
+          </button>
+        </section>
+      )}
+
       <section className="panel about">
         <h2>Orden de Salidas</h2>
-        <p>Versión 1.0.0</p>
+        <p onClick={tapVersion}>Versión 1.0.0</p>
         <p>Sistema local de organización de salidas y limpieza de salas.</p>
         <p className="slogan">Planifica · Limpia · Repite</p>
       </section>

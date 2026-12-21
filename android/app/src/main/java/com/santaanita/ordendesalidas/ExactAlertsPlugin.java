@@ -28,7 +28,8 @@ public class ExactAlertsPlugin extends Plugin {
             getContext(),
             990001,
             "Sala 10 sale en 20 min · margen de limpieza 20 min",
-            "La Venganza Del Charro Negro"
+            "La Venganza Del Charro Negro",
+            AlertNotifier.CHANNEL_ID
         );
         call.resolve();
     }

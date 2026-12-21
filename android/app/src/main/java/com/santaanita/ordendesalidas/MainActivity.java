@@ -10,6 +10,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(ExactAlertsPlugin.class);
         registerPlugin(DeviceSettingsPlugin.class);
         registerPlugin(ShareImportPlugin.class);
+        registerPlugin(StaffOcrPlugin.class);
         // Antes del puente, para que el PDF compartido ya esté disponible al arrancar.
         ShareInbox.capture(this, getIntent());
         super.onCreate(savedInstanceState);
