@@ -1,5 +1,6 @@
 import type { AppData, OperationalDay, Session } from '../../types'
 import { marginFor } from '../schedule/margin'
+import { minutesText } from '../schedule/format'
 import { DateTime } from 'luxon'
 
 export type PlannedAlert = {
@@ -51,7 +52,7 @@ function planDay(day: OperationalDay, data: AppData, now: Date): PlannedAlert[] 
     } else {
       const shortest = ranked[0]
       const title = shortest
-        ? `${ordered.length} salas salen en ${lead} min · margen más corto ${shortest.margin.adjustedMinutes} min (Sala ${shortest.session.screen})`
+        ? `${ordered.length} salas salen en ${lead} min · margen más corto ${minutesText(shortest.margin.adjustedMinutes!)} (Sala ${shortest.session.screen})`
         : `${ordered.length} salas salen en ${lead} min · sin siguiente función en el reporte`
       alerts.push({
         id: alertId(day.operationalDate, finish),
@@ -71,7 +72,7 @@ function individualTitle(
 ): string {
   if (margin.overlap) return `Sala ${screen} sale en ${lead} min · la siguiente ya se empalma`
   if (margin.adjustedMinutes == null) return `Sala ${screen} sale en ${lead} min · última función de la sala`
-  return `Sala ${screen} sale en ${lead} min · margen de limpieza ${margin.adjustedMinutes} min`
+  return `Sala ${screen} sale en ${lead} min · margen de limpieza ${minutesText(margin.adjustedMinutes)}`
 }
 
 export function alertId(operationalDate: string, finishIso: string): number {
